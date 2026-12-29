@@ -220,6 +220,10 @@ def test_stream(url, timeout=TEST_TIMEOUT):
         return False, type(e).__name__, 999.0
 
 
+def _is_png(data):
+    return len(data) > 3000 and data[:8] == bytes.fromhex("89504e470d0a1a0a")
+
+
 def _download_one_logo(name, path, url):
     """下载单个台标，返回 (name, success)"""
     for attempt in range(3):
@@ -227,7 +231,7 @@ def _download_one_logo(name, path, url):
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=12) as resp:
                 data = resp.read()
-            if len(data) > 3000:
+            if _is_png(data):
                 with open(path, "wb") as f:
                     f.write(data)
                 return name, True
@@ -247,11 +251,14 @@ def ensure_logos():
     tasks = []
     for name in needed:
         path = os.path.join(LOGO_DIR, re.sub(r'[^\w\u4e00-\u9fff-]', '_', name) + ".png")
-        if os.path.exists(path) and os.path.getsize(path) > 3000:
+        if os.path.exists(path) and _is_png(open(path, "rb").read()):
             existing.add(name)
             continue
         logo_name = name.replace("CCTV-", "CCTV") if name.startswith("CCTV-") else name
-        logo_map = {"TVBS-Asia": "TVBS亚洲", "东森美洲卫视": "東森美洲"}
+        logo_map = {
+            "TVBS-Asia": "TVBS亚洲", "东森美洲卫视": "東森美洲",
+            "上海卫视": "上海东方卫视", "东方卫视4K": "东方卫视",
+        }
         logo_name = logo_map.get(name, logo_name)
         url = f"{LOGO_BASE}/{urllib.parse.quote(logo_name)}.png"
         tasks.append((name, path, url))

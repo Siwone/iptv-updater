@@ -49,7 +49,7 @@ def fetch_one(fn):
                     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
                     with urllib.request.urlopen(req, timeout=10) as r:
                         data = r.read()
-                    if len(data) > 3000:
+                    if len(data) > 3000 and data[:8] == bytes.fromhex("89504e470d0a1a0a"):
                         with open(path, "wb") as f:
                             f.write(data)
                         return fn, f"{tag}/{name} ({len(data)//1024}KB)", 0
