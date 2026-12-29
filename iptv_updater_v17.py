@@ -94,6 +94,7 @@ WS_CHANNELS = {
     "内蒙古卫视": ("http://play1-qk.nmtv.cn/live/1769652018126032.m3u8", "内蒙古卫视", "卫视", "1920x1080"),
     "吉林卫视": ("http://120.76.248.139/live/bfgd/4200000122.m3u8", "吉林卫视", "卫视", "1920x1080"),
     "山西卫视": ("http://119.39.9.8:9901/tsfile/live/0118_1.m3u8", "山西卫视", "卫视", "1920x1080"),
+    "山东卫视": ("http://120.76.248.139/live/bfgd/4200000099.m3u8", "山东卫视", "卫视", "1920x1080"),
     "延边卫视": ("http://l.cztvcloud.com/channels/lantian/SXxinchang2/720p.m3u8#", "延边卫视", "卫视", "1920x1080"),
     "新疆卫视": ("http://218.84.12.186:8001/hls/main/playlist.m3u8?zxinjd;http://218.84.12.186:8001/hls/main/playlist.m3u8zxinjd", "新疆卫视", "卫视", "1920x1080"),
     "江西卫视": ("http://112.27.5.218:9901/tsfile/live/faacts/0138_1.m3u8?key=txiptv&playlive=1&authid=0", "江西卫视", "卫视", "1920x1080"),
@@ -185,6 +186,10 @@ def test_stream(url, timeout=TEST_TIMEOUT):
             if code not in (200, 206, 302):
                 return False, f"HTTP {code}", ttfb
             if ctype and any(x in ctype for x in ("text/html", "application/json")):
+                # 某些源标 text/html 但内容是有效 m3u8（如 120.76.248.139）
+                head = resp.read(16)
+                if head.startswith(b"#EXTM3U"):
+                    return True, f"OK-m3u8({ttfb:.2f}s)", ttfb
                 return False, "伪源", ttfb
             return True, f"OK({ttfb:.2f}s)", ttfb
     except urllib.error.HTTPError as e:
