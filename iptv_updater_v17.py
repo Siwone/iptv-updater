@@ -220,35 +220,58 @@ def test_stream(url, timeout=TEST_TIMEOUT):
         return False, type(e).__name__, 999.0
 
 
+def _download_one_logo(name, path, url):
+    """下载单个台标，返回 (name, success)"""
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = resp.read()
+            if len(data) > 3000:
+                with open(path, "wb") as f:
+                    f.write(data)
+                return name, True
+        except Exception:
+            if attempt < 2:
+                time.sleep(2)
+    return name, False
+
+
 def ensure_logos():
-    """确保台标存在，缺失自动补"""
+    """确保台标存在，缺失自动补（并行下载）"""
     os.makedirs(LOGO_DIR, exist_ok=True)
     needed = [f"CCTV-{i}" for i in range(1, 16)] + list(WS_CHANNELS.keys())
-    got = 0
+    
+    # 先统计已存在的
+    existing = set()
+    tasks = []
     for name in needed:
         path = os.path.join(LOGO_DIR, re.sub(r'[^\w\u4e00-\u9fff-]', '_', name) + ".png")
         if os.path.exists(path) and os.path.getsize(path) > 3000:
-            got += 1
+            existing.add(name)
             continue
         logo_name = name.replace("CCTV-", "CCTV") if name.startswith("CCTV-") else name
         logo_map = {"TVBS-Asia": "TVBS亚洲", "东森美洲卫视": "東森美洲"}
         logo_name = logo_map.get(name, logo_name)
         url = f"{LOGO_BASE}/{urllib.parse.quote(logo_name)}.png"
-        for attempt in range(3):
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(req, timeout=12) as resp:
-                    data = resp.read()
-                if len(data) > 3000:
-                    with open(path, "wb") as f:
-                        f.write(data)
+        tasks.append((name, path, url))
+    
+    log(f"  台标已存在: {len(existing)}/{len(needed)}，需下载: {len(tasks)}")
+    
+    # 并行下载
+    got = len(existing)
+    if tasks:
+        with ThreadPoolExecutor(max_workers=TEST_WORKERS) as ex:
+            futs = {ex.submit(_download_one_logo, n, p, u): n for n, p, u in tasks}
+            for fut in as_completed(futs):
+                name, success = fut.result()
+                if success:
                     got += 1
-                    log(f"  台标 {name} 已补 ({len(data)//1024}KB)")
-                    break
-            except Exception as e:
-                if attempt == 2:
-                    log(f"  台标 {name} 补失败: {type(e).__name__}")
-                time.sleep(2)
+                    path = os.path.join(LOGO_DIR, re.sub(r'[^\w\u4e00-\u9fff-]', '_', name) + ".png")
+                    size = os.path.getsize(path) // 1024 if os.path.exists(path) else 0
+                    log(f"  台标 {name} 已补 ({size}KB)")
+                else:
+                    log(f"  台标 {name} 补失败")
     log(f"  台标就绪: {got}/{len(needed)}")
 
 
