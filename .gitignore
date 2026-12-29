@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+*.m3u
+!iptv-auto.m3u

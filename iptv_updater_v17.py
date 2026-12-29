@@ -29,7 +29,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 M3U_DIR = os.environ.get("IPTV_M3U_DIR", "/volume1/docker/emby-happy/config/m3u")
 OUTPUT_M3U = os.path.join(M3U_DIR, "iptv-auto.m3u")
 M3U_HTTP_PORT = int(os.environ.get("M3U_HTTP_PORT", "8097"))
-EMBY_HOST = os.environ.get("EMBY_HOST", "182.37.177.142")
+EMBY_HOST = os.environ.get("EMBY_HOST", "")
 EMBY_PORT = int(os.environ.get("EMBY_PORT", "8096"))
 EMBY_API_KEY = os.environ.get("EMBY_API_KEY", "")
 TEST_TIMEOUT = 8
@@ -37,7 +37,7 @@ TEST_WORKERS = 16
 LOG_FILE = os.path.join(M3U_DIR, "iptv-updater.log")
 LOGO_DIR = os.path.join(M3U_DIR, "logos")
 LOGO_BASE = "https://tb.zbds.top/logo"
-LOGO_HTTP_IP = os.environ.get("M3U_HTTP_IP", "172.17.0.1")
+GITHUB_RAW_BASE = "https://raw.githubusercontent.com/Siwone/iptv-updater/main"
 
 CCTV_NAMES = {
     1: "CCTV-1 综合", 2: "CCTV-2 财经", 3: "CCTV-3 综艺", 4: "CCTV-4 中文国际",
@@ -232,13 +232,13 @@ def generate_m3u(cctv, ws):
     for num in sorted(cctv.keys()):
         name = CCTV_NAMES[num]
         url = cctv[num]
-        logo = f"http://{LOGO_HTTP_IP}:{M3U_HTTP_PORT}/logos/CCTV-{num}.png"
+        logo = f"{GITHUB_RAW_BASE}/logos/CCTV-{num}.png"
         lines.append(f'#EXTINF:-1 tvg-name="CCTV-{num}" tvg-logo="{logo}" group-title="央视",{name}')
         lines.append(url)
     for name in sorted(ws.keys()):
         url, tvg, group, res = ws[name]
         logo_name = re.sub(r'[^\w\u4e00-\u9fff-]', '_', name)
-        logo = f"http://{LOGO_HTTP_IP}:{M3U_HTTP_PORT}/logos/{logo_name}.png"
+        logo = f"{GITHUB_RAW_BASE}/logos/{urllib.parse.quote(logo_name + '.png')}"
         lines.append(f'#EXTINF:-1 tvg-name="{tvg}" tvg-logo="{logo}" group-title="{group}",{name}')
         lines.append(url)
     return "\n".join(lines) + "\n"
@@ -257,31 +257,21 @@ def get_emby_api_key():
     return None
 
 
-def ensure_http_server():
+def push_to_github(message):
+    """把变化文件推送到 GitHub raw 地址"""
+    import subprocess
+    repo = os.path.dirname(os.path.abspath(__file__))
     try:
-        urllib.request.urlopen(f"http://127.0.0.1:{M3U_HTTP_PORT}/iptv-auto.m3u", timeout=3)
+        r = subprocess.run(["git", "rev-parse", "--git-dir"], cwd=repo, capture_output=True, text=True, timeout=10)
+        if r.returncode != 0:
+            log("  不在 git 仓库目录，跳过 push（请在 Siwone/iptv-updater 仓库目录运行）")
+            return False
+        subprocess.run(["git", "add", "-A"], cwd=repo, capture_output=True, timeout=30)
+        subprocess.run(["git", "commit", "-m", message], cwd=repo, capture_output=True, timeout=30)
+        subprocess.run(["git", "push"], cwd=repo, capture_output=True, timeout=60)
         return True
-    except Exception:
-        pass
-    try:
-        script = ("#!/usr/bin/env python3\nimport http.server, socketserver\n"
-                  f"PORT = {M3U_HTTP_PORT}\nDIRECTORY = {M3U_DIR!r}\n"
-                  "class H(http.server.SimpleHTTPRequestHandler):\n"
-                  "    def __init__(self, *a, **kw):\n"
-                  "        super().__init__(*a, directory=DIRECTORY, **kw)\n"
-                  "    def log_message(self, *a):\n"
-                  "        pass\n"
-                  "socketserver.TCPServer.allow_reuse_address = True\n"
-                  f"with socketserver.TCPServer((\"0.0.0.0\", PORT), H) as httpd:\n"
-                  "    httpd.serve_forever()\n")
-        sp = os.path.join(M3U_DIR, "m3u-http-server.py")
-        with open(sp, "w", encoding="utf-8") as f:
-            f.write(script)
-        subprocess.Popen([sys.executable, sp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(1.5)
-        urllib.request.urlopen(f"http://127.0.0.1:{M3U_HTTP_PORT}/iptv-auto.m3u", timeout=3)
-        return True
-    except Exception:
+    except Exception as e:
+        log(f"  git push 失败: {e}")
         return False
 
 
@@ -378,16 +368,19 @@ def main():
         log(f"  旧源保底读取失败: {e}")
 
     ensure_logos()
+    push_to_github("更新台标")
+
     m3u_content = generate_m3u(cctv_final, ws_final)
     atomic_write(OUTPUT_M3U, m3u_content)
     log(f"m3u 已写入: 央视 {len(cctv_final)} + 卫视/凤凰 {len(ws_final)} = {len(cctv_final)+len(ws_final)} 频道")
 
-    ensure_http_server()
+    push_to_github(f"更新 m3u ({len(cctv_final)+len(ws_final)} 频道)")
+
     api_key = EMBY_API_KEY or get_emby_api_key()
     if api_key:
         bump_tuner_dataversion(api_key)
     else:
-        log("  无 Emby API key，跳过 DataVersion bump")
+        log("  无 Emby API key，跳过 DataVersion bump（Emby 在远端，需配 EMBY_HOST + EMBY_API_KEY）")
 
     log(f"========== 更新完成，共 {len(cctv_final)+len(ws_final)} 频道 ==========")
 
