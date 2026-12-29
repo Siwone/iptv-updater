@@ -26,7 +26,7 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # ---------------- 配置（环境变量可覆盖） ----------------
-M3U_DIR = os.environ.get("IPTV_M3U_DIR", "/volume1/docker/emby-happy/config/m3u")
+M3U_DIR = os.environ.get("IPTV_M3U_DIR", os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_M3U = os.path.join(M3U_DIR, "iptv-auto.m3u")
 M3U_HTTP_PORT = int(os.environ.get("M3U_HTTP_PORT", "8097"))
 EMBY_HOST = os.environ.get("EMBY_HOST", "")
