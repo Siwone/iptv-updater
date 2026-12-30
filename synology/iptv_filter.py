@@ -20,15 +20,14 @@ import os, re, sys, json, time, socket, argparse, threading, urllib.request, url
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-M3U_DIR = os.environ.get("IPTV_M3U_DIR", os.path.join(ROOT, "config", "m3u"))
+M3U_DIR = os.environ.get("IPTV_M3U_DIR", "/volume1/docker/emby-happy/config/m3u")
 OUTPUT_M3U = os.path.join(M3U_DIR, "iptv-auto.m3u")
 REPORT_JSON = os.path.join(M3U_DIR, "iptv-health-report.json")
 REPORT_TXT = os.path.join(M3U_DIR, "iptv-health-report.txt")
-LOGO_HTTP_BASE = os.environ.get("IPTV_LOGO_BASE", "http://127.0.0.1:8097/logos")
+LOGO_HTTP_BASE = os.environ.get("IPTV_LOGO_BASE", "http://192.168.0.88:8097/logos")
 EMBY_HOST = os.environ.get("EMBY_HOST", "127.0.0.1")
 EMBY_PORT = int(os.environ.get("EMBY_PORT", "8096"))
-EMBY_DB = os.environ.get("EMBY_DB", os.path.join(ROOT, "config", "data", "authentication.db"))
+EMBY_DB = os.environ.get("EMBY_DB", "/volume1/docker/emby-happy/config/data/authentication.db")
 
 MIN_HEIGHT = int(os.environ.get("IPTV_MIN_HEIGHT", "720"))
 MAX_CANDIDATES = int(os.environ.get("IPTV_MAX_CANDIDATES", "8"))
@@ -782,9 +781,14 @@ def main():
     atomic_write(REPORT_JSON, json.dumps(report, ensure_ascii=False, indent=1))
     atomic_write(REPORT_TXT, "\n".join(lines) + "\n")
     if not args.dry_run:
-        atomic_write(OUTPUT_M3U, "\n".join(out_lines) + "\n")
-        bump_emby()
-        log("m3u 已更新并通知 Emby 刷新")
+        new_text = "\n".join(out_lines) + "\n"
+        old_text = open(OUTPUT_M3U, encoding="utf-8").read() if os.path.exists(OUTPUT_M3U) else ""
+        if new_text != old_text:
+            atomic_write(OUTPUT_M3U, new_text)
+            bump_emby()
+            log("m3u 已更新并通知 Emby 刷新")
+        else:
+            log("m3u 无变化，跳过写入与 Emby 刷新")
     else:
         log("dry-run：未写入 m3u")
     log("\n".join(lines[:4]))

@@ -35,7 +35,7 @@ LOCAL_LOGO_BASE = os.environ.get("IPTV_LOGO_BASE", "http://127.0.0.1:8097/logos"
 
 # 同步发布的运行代码（不含任何凭证/配置），映射到仓库 synology/ 目录
 CODE_FILES = [
-    "iptv_filter.py", "iptv_push.py", "run-iptv.sh",
+    "iptv_filter.py", "iptv_watchdog.py", "iptv_push.py", "run-iptv.sh",
     "start-m3u-http.sh", "m3u-server.py", "iptv_updater_lan.py",
 ]
 CODE_REPO_DIR = "synology"
