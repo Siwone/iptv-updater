@@ -1,6 +1,8 @@
 #!/bin/sh
 # IPTV 筛选与推送入口；路径与网络参数全部相对化，实际值由部署环境提供
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+# 源测活必须直连，清除可能存在的代理环境变量干扰
+unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy
 export IPTV_M3U_DIR="${IPTV_M3U_DIR:-$ROOT/config/m3u}"
 export IPTV_LOGO_BASE="${IPTV_LOGO_BASE:-http://127.0.0.1:8097/logos}"
 export EMBY_DB="${EMBY_DB:-$ROOT/config/data/authentication.db}"

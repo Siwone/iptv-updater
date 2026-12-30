@@ -754,9 +754,16 @@ def main():
 
     # 摘要报告
     ok_cnt = len(current) - len(report["failed"])
+    dead_names = {x["channel"] for x in report["failed"]}
+    cctv = [c[2] for c in current if "CCTV" in c[2].upper() or "央视" in c[2]]
+    ws = [c[2] for c in current if "卫视" in c[2]]
+    logo_files = [x for x in os.listdir(os.path.join(M3U_DIR, "logos")) if x.endswith(".png")] \
+        if os.path.isdir(os.path.join(M3U_DIR, "logos")) else []
     lines = [
         f"IPTV 源筛选报告 ({args.mode})  {report['time']}",
         f"频道总数: {len(current)} | 深度校验: {len(results)} | 合格: {ok_cnt} | 替换: {len(report['changed'])} | 无合格源: {len(report['failed'])}",
+        f"央视存活: {len(cctv) - sum(n in dead_names for n in cctv)}/{len(cctv)} | "
+        f"卫视存活: {len(ws) - sum(n in dead_names for n in ws)}/{len(ws)} | 本地台标: {len(logo_files)}",
         "候选源池: " + ", ".join(f"{k}={vv}" for k, vv in feeds.items()),
         "",
         "=== 替换明细 ===",
