@@ -283,17 +283,19 @@ def ensure_logos():
 
 
 def generate_m3u(cctv, ws):
+    # 台标 URL 带日期版本号，避免 Emby 缓存旧图/坏图
+    v = "?v=" + datetime.now().strftime("%Y%m%d")
     lines = ["#EXTM3U"]
     for num in sorted(cctv.keys()):
         name = CCTV_NAMES[num]
         url = cctv[num]
-        logo = f"{GITHUB_RAW_BASE}/logos/CCTV-{num}.png"
+        logo = f"{GITHUB_RAW_BASE}/logos/CCTV-{num}.png{v}"
         lines.append(f'#EXTINF:-1 tvg-name="CCTV-{num}" tvg-logo="{logo}" group-title="央视",{name}')
         lines.append(url)
     for name in sorted(ws.keys()):
         url, tvg, group, res = ws[name]
         logo_name = re.sub(r'[^\w\u4e00-\u9fff-]', '_', name)
-        logo = f"{GITHUB_RAW_BASE}/logos/{urllib.parse.quote(logo_name + '.png')}"
+        logo = f"{GITHUB_RAW_BASE}/logos/{urllib.parse.quote(logo_name + '.png')}{v}"
         lines.append(f'#EXTINF:-1 tvg-name="{tvg}" tvg-logo="{logo}" group-title="{group}",{name}')
         lines.append(url)
     return "\n".join(lines) + "\n"
