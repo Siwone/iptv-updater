@@ -133,9 +133,9 @@ WS_CHANNELS = {
     # 港澳台
     "TVBS-Asia": ("http://38.64.72.148/hls/modn/list/4005/playlist.m3u8", "TVBS-Asia", "港澳台", "1920x1080"),
     "东森美洲卫视": ("http://221.7.175.154:8445/tsfile/live/1030_1.m3u8?key=txiptv", "东森美洲卫视", "港澳台", "1920x1080"),
-    "凤凰资讯": ("http://playtv-live.ifeng.com/live/06OLEEWQKN4_audio.m3u8", "凤凰资讯", "港澳台", "1920x1080"),
+    "凤凰资讯": ("http://120.198.95.220:9901/tsfile/live/1036_1.m3u8?key=txiptv", "凤凰资讯", "港澳台", "1920x1080"),
     "凤凰电影": ("http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv", "凤凰电影", "港澳台", "1920x1080"),
-    "凤凰中文": ("http://playtv-live.ifeng.com/live/06OLEGEGM4G_audio.m3u8", "凤凰中文", "港澳台", "1920x1080"),
+    "凤凰中文": ("http://120.237.39.10:9901/tsfile/live/1037_1.m3u8?key=txiptv&playlive=1&down=1", "凤凰中文", "港澳台", "1920x1080"),
     # 凤凰香港原为 FLV（Emby 不支持），无 m3u8 替代故移除
     # 其他
     "星空卫视": ("http://116.77.33.98:44330/tsfile/live/1012_1.m3u8?key=txiptv&playlive=0&authid=0", "星空卫视", "其他", "1920x1080"),
