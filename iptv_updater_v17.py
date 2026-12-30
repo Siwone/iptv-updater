@@ -136,7 +136,7 @@ WS_CHANNELS = {
     "凤凰资讯": ("http://playtv-live.ifeng.com/live/06OLEEWQKN4_audio.m3u8", "凤凰资讯", "港澳台", "1920x1080"),
     "凤凰电影": ("http://221.7.175.154:8445/tsfile/live/1022_1.m3u8?key=txiptv", "凤凰电影", "港澳台", "1920x1080"),
     "凤凰中文": ("http://playtv-live.ifeng.com/live/06OLEGEGM4G_audio.m3u8", "凤凰中文", "港澳台", "1920x1080"),
-    "凤凰香港": ("http://43.152.224.209/qctv.fengshows.cn/live/0701phk72.flv", "凤凰香港", "港澳台", "1280x720"),
+    # 凤凰香港原为 FLV（Emby 不支持），无 m3u8 替代故移除
     # 其他
     "星空卫视": ("http://116.77.33.98:44330/tsfile/live/1012_1.m3u8?key=txiptv&playlive=0&authid=0", "星空卫视", "其他", "1920x1080"),
     "环球电视": ("http://utv1.hqtvzb.com:9999/hls/world.m3u8", "环球电视", "其他", "1280x720"),
@@ -168,6 +168,9 @@ def fetch_url(url, timeout=TEST_TIMEOUT, retries=1):
 
 def test_stream(url, timeout=TEST_TIMEOUT):
     """TCP + HTTP 测活，返回 (alive, reason, ttfb)"""
+    # 硬性拒收 FLV：Emby LiveTV 不认，测活通也播不了
+    if urllib.parse.urlparse(url).path.lower().endswith(".flv"):
+        return False, "FLV禁用", 999.0
     try:
         parsed = urllib.parse.urlparse(url)
         host = parsed.hostname
